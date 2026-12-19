@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7fb">
+<title>文昭 · 会议室</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/meeting.css">
+<script defer src="/assets/vendor/pixi.min.js"></script>
+<script defer src="/assets/vendor/live2dcubismcore.min.js"></script>
+<script defer src="/assets/vendor/cubism4.min.js"></script>
+<script type="module" src="/meeting.js"></script>
+</head>
+<body data-session="setup">
+<svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M4 12h17"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+<symbol id="microphone" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="roomIcon" viewBox="0 0 24 24"><path d="M3 20V5l11-2v17M2 20h20M14 6h6v14M10 12v1"/></symbol>
+<symbol id="onlineIcon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 10v1m3-3v5m4-5v5m3-3v1"/></symbol>
+<symbol id="textIcon" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4ZM8 9h8M8 13h5"/></symbol>
+<symbol id="panelIcon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16m-4-11 3 3-3 3"/></symbol>
+</svg>
+<main>
+ <section class="stage" aria-label="文昭">
+  <canvas id="code" class="scenery" aria-hidden="true" hidden></canvas>
+  <div class="portrait"><canvas id="avatar" aria-label="文昭的 Live2D 形象"></canvas></div>
+  <header class="overlay">
+   <button class="glass" id="backBtn" title="返回普通通话"><svg><use href="#back"/></svg>通话</button>
+   <div class="glass" id="clock"><i></i><time id="duration">00:00</time></div>
+   <button class="glass square" id="gearBtn" aria-label="会议设置" title="设备与权限"><svg><use href="#gear"/></svg></button>
+   <button class="glass panelToggle" id="panelToggle" aria-controls="desk" aria-expanded="true" title="收起右侧会议面板"><svg><use href="#panelIcon"/></svg><span id="panelToggleText">收起面板</span></button>
+  </header>
+  <div class="stageBottom">
+   <div id="caption" hidden></div>
+   <div class="identity"><b id="identityName">文昭</b><span class="divider"></span><span id="mood">准备参会</span></div>
+   <div id="hand" hidden><span id="reason"></span><button id="approve">请她说</button><button id="dismiss">略过</button></div>
+   <div id="meters" hidden><span>现场</span><meter id="micLevel" max="1" value="0"></meter><span class="far">远端</span><meter class="far" id="remoteLevel" max="1" value="0"></meter></div>
+   <div class="controls">
+    <button id="micBtn" class="glass square" hidden title="将麦克风静音" aria-label="将麦克风静音"><svg><use href="#microphone"/></svg></button>
+    <button id="start" class="primary" disabled><svg><use href="#people"/></svg><span id="startText">开始会议</span></button>
+    <button id="pause" class="glass" hidden>暂停</button>
+    <button id="end" class="red" hidden>结束</button>
+    <button id="stop" class="glass" hidden title="撤回待发言或立即打断">打断</button>
+    <button id="again" class="primary" hidden>新会议</button>
+   </div>
+   <div id="guide">开始前请先告知所有参会者</div>
+  </div>
+ </section>
+ <section class="desk" id="desk">
+  <header class="top">
+   <div><h1>会议室</h1><button id="health" title="查看服务和设备"><i></i><span id="connection">连接中</span></button></div>
+   <button id="export" class="soft" disabled><svg><use href="#download"/></svg>导出记录</button>
+  </header>
+  <nav aria-label="会议面板">
+   <button data-page="talk" class="active">讨论</button>
+   <button data-page="notes">要点<span id="noteCount"></span></button>
+   <button data-page="files">资料<span id="fileCount"></span></button>
+   <button data-page="tools">查证<span id="toolCount"></span></button>
+  </nav>
+  <div id="notice" role="status" hidden></div>
+  <section id="talk" class="page">
+   <section id="setup" class="scroll">
+    <h2>在哪里开会？</h2>
+    <div class="choices">
+     <button data-source="mic" aria-pressed="true"><svg><use href="#roomIcon"/></svg>线下</button>
+     <button data-source="online" aria-pressed="false"><svg><use href="#onlineIcon"/></svg>线上</button>
+     <button data-source="text" aria-pressed="false"><svg><use href="#textIcon"/></svg>仅文字</button>
+    </div>
+    <div id="onlineRow" hidden>
+     <label class="row">远端收音<select id="remoteSource"><option value="tab">共享标签页或系统音频</option></select></label>
+     <small id="remoteHint"></small>
+    </div>
+    <p id="inputHint" class="desc">通过麦克风区分现场发言人。声纹只在本场使用，短句或重叠发言可能无法区分。</p>
+    <div id="participation">
+     <label class="row"><span id="participationLabel">文昭如何参会</span>
+      <select id="mode">
+       <option value="free">自主发言</option><option value="hand">举手再发言</option>
+       <option value="named">仅点名回答</option><option value="silent">静默旁听</option>
+      </select>
+     </label>
+     <small id="modeHint">主动指出重要遗漏和矛盾，等别人说完再开口。</small>
+    </div>
+    <div id="prepLinks">
+     <button id="addLink" class="row"><span><svg><use href="#upload"/></svg>会前资料</span><span id="fileLink">添加资料 ›</span></button>
+     <button id="deviceLink" class="row"><span><svg><use href="#gear"/></svg>设备与权限</span><span id="deviceInfo">默认扬声器 ›</span></button>
+    </div>
+    <p class="privacy" id="privacy">开始即确认已告知参会者。默认在本机转录，文字送开发机分析，合成语音会在开发机缓存。会议记录仅保留在本窗口，按需导出。</p>
+   </section>
+   <section id="session" hidden>
+    <div id="modeSlot"></div>
+    <div class="scroll" id="lines" role="log"><div class="empty" id="waiting">讨论内容会按发言人显示在这里。<br>点击临时编号可以为发言人命名。</div></div>
+    <div id="partials" aria-live="polite"><p id="micPartial"></p><p id="remotePartial"></p></div>
+    <form id="compose">
+     <textarea id="message" rows="2" placeholder="补充发言，或直接向文昭提问…" maxlength="1200" aria-label="会议发言"></textarea>
+    <div><button type="submit" class="soft" value="note">记入讨论</button><button class="primary" type="submit" value="ask"><span id="askText">问文昭</span></button></div>
+    </form>
+   </section>
+  </section>
+  <section id="notes" class="page scroll" hidden>
+   <h2 id="topic">会议要点</h2>
+   <small>自动提取的记录可能有误。点击编号核对原文。</small>
+   <div id="board"><p class="empty">议题、决策、任务和疑问会陆续出现在这里。</p></div>
+  </section>
+  <section id="files" class="page scroll" hidden>
+   <h2>会前资料</h2>
+   <p class="desc">导入本次议程、演示文稿或上次会议记录。资料会参与本场检索，点击预读可提前整理约束与疑问。</p>
+   <button id="pick" class="drop"><svg><use href="#upload"/></svg>选择或拖入资料<small>PDF · Word · PPT · Excel · TXT · Markdown · CSV · JSON</small></button>
+   <input id="filesInput" type="file" hidden multiple accept=".pdf,.docx,.pptx,.xlsx,.md,.txt,.csv,.json">
+   <small>支持文字型 PDF 和新版 Office 文档。每份最多 16 MB、12 万字。最多 10 份，共 30 万字。</small>
+   <div id="fileList"></div>
+   <button id="read" class="primary" disabled>请文昭预读</button>
+   <p id="readInfo" role="status" class="desc"></p>
+  </section>
+  <section id="tools" class="page scroll" hidden>
+   <h2>独立查证</h2>
+   <p class="desc" id="piState">Pi 非交互模式 · 仅开放只读检索和本机计算。</p>
+   <label class="row">自动查内部知识库<input type="checkbox" id="internal" checked></label>
+   <label class="row">允许公开检索<input type="checkbox" id="publicSearch"></label>
+   <small id="publicHint">开启后文昭可将查询词发往 OpenSearch 论文检索和 Pi Web Access 的 Exa 网页搜索。保密会议请关闭。</small>
+   <form id="lookupForm">
+    <select id="tool" aria-label="查证方式"><option value="knowledge">知识库</option><option value="calc">计算</option><option value="papers">论文</option><option value="web">网页</option></select>
+    <input id="query" maxlength="180" placeholder="输入检索关键词" aria-label="查证内容">
+    <button id="go" class="primary">查证</button>
+   </form>
+   <div id="research"></div>
+  </section>
+ </section>
+</main>
+<dialog id="options">
+ <div class="dialogTitle"><h2>设备与权限</h2><button class="square close" aria-label="关闭设置"><svg><use href="#close"/></svg></button></div>
+ <div class="scroll">
+  <button class="soft" id="devices">授权麦克风并刷新设备</button>
+  <small>授权只用于读取设备名。设备选择在开始或继续会议时生效。</small>
+  <label class="row">Live2D 形象<select id="meetingAvatar">
+   <option value="qwen" selected>Qwen大小姐 · 文昭</option><option value="changzheng">长征 · 征酱</option><option value="caicai">菜菜女仆</option>
+  </select></label>
+  <label class="row">背景<select id="meetingBackground">
+   <option value="black">纯黑</option><option value="regular" selected>常规</option><option value="code">红色代码</option>
+  </select></label>
+  <label class="row">现场麦克风<select id="inputDevice"><option value="">系统默认</option></select></label>
+  <label class="row">本机播放<select id="outputDevice"><option value="">系统默认</option><option value="none">仅字幕</option></select></label>
+  <label class="row">线上混音输出<select id="mixDevice"><option value="">关闭，仅本机听见</option></select></label>
+  <small id="mixHint">仅线上模式使用。选虚拟线的播放端，在会议软件里选对应录音端。将发送你的麦克风和文昭的声音，不回送远端。建议佩戴耳机。</small>
+  <div id="pair" hidden>
+   <label class="row">虚拟录音端<select id="returnDevice"></select></label>
+   <button class="soft" id="testPair">测试回送</button>
+   <small id="testResult">入会前再测试。只向所选虚拟设备播放短音，检测对应虚拟录音端，不监听实体麦克风。</small>
+  </div>
+  <label class="row">画面缩放<input id="zoom" type="range" min="30" max="130" value="95"></label>
+  <label class="row">回复音量<input id="volume" type="range" min="0" max="100" value="82"></label>
+  <label class="row">用已录入声纹标记「我」<input type="checkbox" id="useProfile" checked></label>
+  <label class="row">Whisper 复核每句<input type="checkbox" id="whisper"></label>
+  <small>默认只在本机转录。开启复核后，麦克风和远端的语音片段会送开发机识别。</small>
+  <div class="row">服务状态<button id="recheck" class="soft">重新检测</button></div>
+  <p class="desc" id="services">正在检查开发机…</p>
+ </div>
+</dialog>
+<dialog id="evidence">
+ <div class="dialogTitle"><h2 id="refTitle">来源</h2><button class="square close" aria-label="关闭来源"><svg><use href="#close"/></svg></button></div>
+ <div class="scroll" id="refText"></div>
+</dialog>
+<dialog id="nameDialog">
+ <div class="dialogTitle"><h2>本场显示名称</h2><button class="square close" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+ <form id="nameForm"><input maxlength="16" id="alias" aria-label="参会者名称" required><button class="primary">确定</button></form>
+</dialog>
+</body>
+</html>

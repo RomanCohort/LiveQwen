@@ -1,0 +1,15 @@
+/assets/
+/node_modules/
+/public/
+/.runtime/
+/.venv/
+/.runtime-*/
+__pycache__/
+*.log
+*.wav
+*.mp3
+*.sqlite*
+*.zip
+*.tar
+
+/.claude-flow/

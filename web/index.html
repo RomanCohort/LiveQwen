@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN" data-character="changzheng" data-background="code">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090507">
+<title>长征 · 语音通话</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/assets/vendor/pixi.min.js"></script>
+<script defer src="/assets/vendor/live2dcubismcore.min.js"></script>
+<script defer src="/assets/vendor/cubism4.min.js"></script>
+<script type="module" src="/call.js"></script>
+</head>
+<body data-state="idle">
+<svg id="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-call" viewBox="0 0 24 24"><path d="M4 3h4l2 5-2.8 2.2a15 15 0 0 0 6.6 6.6L16 14l5 2v4q0 2-3 1C10 20 4 14 3 6Q2 3 4 3Z"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0v6M9 9v3a3 3 0 0 0 5 2m-9-3a7 7 0 0 0 11 6m3-6-.6 3M12 18v4M9 22h6M2 2l20 20"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l.7-4A9 8 0 1 1 9 19Z"/><path d="M8 10h8m-8 4h5"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M3 6h9m5 0h4M3 12h3m5 0h10M3 18h10m5 0h3"/><circle cx="14.5" cy="6" r="2.4"/><circle cx="8.5" cy="12" r="2.4"/><circle cx="15.5" cy="18" r="2.4"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></symbol>
+</svg>
+<main id="room">
+  <div id="sunroom" class="scenery" hidden></div>
+  <canvas id="code" class="scenery" aria-hidden="true"></canvas>
+  <div class="light"></div>
+  <div class="stage"><canvas id="avatar" aria-label="长征的 Live2D 形象"></canvas></div>
+  <header>
+    <div class="profile">
+      <b class="unit" aria-hidden="true">00</b>
+      <img id="cup" src="/favicon.svg" width="44" height="44" alt="" hidden>
+      <div><h1>长征</h1><div class="presence"><i id="dot"></i><span id="connection">正在连接</span><time id="timer" hidden>00:00</time></div></div>
+      <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg>
+      <select id="character" aria-label="切换通话角色" title="切换通话角色" disabled>
+        <option value="changzheng">长征</option>
+        <option value="caicai">菜菜女仆</option>
+        <option value="qwen">Qwen大小姐</option>
+      </select>
+    </div>
+    <div class="headActions">
+      <button id="interviewBtn" class="circle" aria-label="模拟面试" title="模拟面试">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg><span>面试</span>
+      </button>
+      <button id="meetingBtn" class="circle" aria-label="进入文昭会议室" title="文昭会议室">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5"/></svg><span>会议</span>
+      </button>
+      <button id="chatBtn" class="circle" aria-label="对话记录和文字输入" title="对话记录和文字输入"><svg><use href="#i-chat"/></svg></button>
+      <button id="settingsBtn" class="circle" aria-label="通话设置" title="通话设置"><svg><use href="#i-set"/></svg></button>
+    </div>
+  </header>
+  <div id="interviewBar" class="interviewBar" role="status" hidden><span id="interviewLabel"></span><span id="interviewProgress"></span></div>
+  <div class="notice" role="status" id="notice" hidden></div>
+  <section class="controls" aria-label="通话">
+    <div id="subtitle" hidden aria-live="polite"></div>
+    <div id="activity" hidden><span class="wave"><i></i><i></i><i></i><i></i><i></i></span><span id="stateLabel"></span></div>
+    <div class="actions">
+      <button id="mute" class="circle" title="麦克风" aria-label="关闭麦克风" hidden><svg><use href="#i-mic"/></svg></button>
+      <button id="call" class="call"><svg><use href="#i-call"/></svg><span>开始通话</span></button>
+      <button id="stop" class="circle" aria-label="打断回复" title="打断回复（空格）" hidden><svg><use href="#i-stop"/></svg></button>
+    </div>
+    <div id="hint">接通后才会开启麦克风</div>
+    <div id="timing" hidden aria-live="polite"></div>
+  </section>
+</main>
+<aside id="panel" hidden>
+  <div class="panelTitle"><h2 id="title">对话记录</h2><button id="close" class="plain" aria-label="关闭侧栏"><svg><use href="#i-close"/></svg></button></div>
+  <section id="chat">
+    <div id="messages" role="log"><p id="empty">可以在这里打字，长征会用语音回复。</p></div>
+    <form id="write"><input id="draft" placeholder="和长征说点什么…" maxlength="600" autocomplete="off" aria-label="输入文字"><button id="send" aria-label="发送" type="submit"><svg><use href="#i-send"/></svg></button></form>
+    <small>本次对话仅在当前窗口显示。回复语音会在开发机缓存。</small>
+  </section>
+  <section id="settings" hidden>
+    <h3>对话</h3>
+    <label>模型<select id="model"><option value="occamy">Qwen-Sydney</option><option value="qwen4">Qwen4 · 35B</option></select></label>
+    <label>语音识别<select id="asr"><option value="whisper" selected>开发机 Whisper（整句）</option><option value="local">本地流式 Zipformer</option></select></label>
+    <small>默认 Whisper 把整句录音送到开发机识别；本地模式边听边识别。选择仅影响下一句话。</small>
+    <label>音量<input id="volume" type="range" min="0" max="100" value="82"></label>
+    <label>显示字幕<input id="captions" type="checkbox" checked></label>
+    <h3 class="service-hide">个人声纹</h3>
+    <p id="speaker" class="service-hide" role="status">接通后，可录入三句话。</p>
+    <div class="voiceActions service-hide">
+      <button class="link" id="enroll">录入个人声纹</button>
+      <button class="link" id="relock">重新临时锁定</button>
+      <button class="link" id="forgetVoice" hidden>删除声纹</button>
+    </div>
+    <label class="service-hide">声纹过滤<input id="voiceFilter" type="checkbox" checked></label>
+    <small class="service-hide">关闭后不筛选说话人，仍保留回声消除、最小时长和打断冷却；多人环境建议开启。</small>
+    <small class="service-hide">录入时暂停对话。仅加密保存平均声纹，不保存录音。请在安静处独自朗读。</small>
+    <label>允许说话打断<input id="barge" type="checkbox" checked></label>
+    <small>外放有回声时可以关掉语音打断。仍可按空格打断回复。</small>
+    <h3>形象</h3>
+    <label>背景<select id="background">
+      <option value="black">纯黑</option><option value="regular">常规</option><option value="code" selected>红色代码</option>
+    </select></label>
+    <div id="gestures" aria-label="触发角色动作">
+      <button data-pose="nod">点头</button><button data-pose="shake">摇头</button><button data-pose="peace">比耶</button>
+      <button data-pose="tea">喝奶茶</button><button data-pose="star">星星眼</button><button data-pose="love">爱心眼</button>
+    </div>
+    <small id="gestureTip">也可以直接说“征酱，比个耶”。</small>
+    <label>画面缩放<input type="range" id="zoom" min="30" max="135" value="100"></label>
+    <small>滑到最左侧可看全身。</small>
+    <label>智能表情<input id="expressive" type="checkbox"></label>
+    <small>由 Gemma 4 辅助判断语气。关闭时使用本地动作规则。</small>
+    <h3>记忆</h3>
+    <label>启用本机便笺<input id="memory" type="checkbox"></label>
+    <textarea id="notes" rows="4" maxlength="1800" aria-label="本机便笺" placeholder="每行一条，比如：我喜欢茉莉花茶。"></textarea>
+    <small>只保存你写下的便笺。启用后交给开发机按相关性检索，最多 16 条。</small>
+    <button class="link" id="erase">清空便笺</button>
+    <h3>连接</h3><p id="services">检查服务中…</p>
+    <button class="link" id="retry">重新连接</button>
+    <small>原始收音不落盘。合成回复会在开发机缓存，服务日志可能包含回复文字。</small>
+  </section>
+</aside>
+<dialog id="interviewSetup" class="sheet" aria-labelledby="interviewTitle">
+  <form id="interviewForm">
+    <div class="sheetHead"><h2 id="interviewTitle">模拟面试</h2><button type="button" class="plain" id="interviewClose" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+    <p class="sheetIntro">给出岗位描述，必要时附上简历。面试官会根据岗位提问并追问，结束后生成评估报告。</p>
+    <div class="fieldRow">
+      <label class="field">岗位名称<input id="ivPosition" type="text" maxlength="80" placeholder="例如：后端开发工程师" required></label>
+      <label class="field">面试类型<select id="ivStyle">
+        <option value="general">综合面试</option><option value="technical">技术面</option>
+        <option value="behavioral">行为面</option><option value="hr">HR 面</option>
+      </select></label>
+    </div>
+    <div class="fieldRow">
+      <label class="field">难度<select id="ivLevel"><option value="entry">入门</option><option value="mid" selected>进阶</option><option value="senior">高级</option></select></label>
+      <label class="field">主问题数<select id="ivCount"><option value="3">3</option><option value="5" selected>5</option><option value="8">8</option></select></label>
+      <label class="field">面试官模型<select id="ivModel"><option value="qwen4" selected>Qwen4 · 35B</option><option value="occamy">Qwen-Sydney</option></select></label>
+    </div>
+    <label class="field">岗位描述（JD）
+      <textarea id="ivJd" rows="5" maxlength="4000" placeholder="粘贴岗位职责与任职要求" required></textarea>
+      <span class="fieldTools"><button type="button" class="link" data-upload="ivJd">从文件读取 JD</button><input type="file" id="ivJdFile" accept=".txt,.md,.pdf,.docx,.csv,.json" hidden></span>
+    </label>
+    <label class="field">我的简历（可选）
+      <textarea id="ivResume" rows="5" maxlength="4000" placeholder="粘贴简历要点；不提供也可以按岗位提问"></textarea>
+      <span class="fieldTools"><button type="button" class="link" data-upload="ivResume">从文件读取简历</button><input type="file" id="ivResumeFile" accept=".txt,.md,.pdf,.docx,.csv,.json" hidden></span>
+    </label>
+    <small>面试内容只在本次连接中处理，不保存录音。评估报告会保存到本机桌面“面试记录”文件夹。简历等隐私信息请按需删减。</small>
+    <div class="sheetActions"><button type="button" id="ivCancel">取消</button><button type="submit" id="ivStart" class="primary">开始面试</button></div>
+  </form>
+</dialog>
+<dialog id="interviewReport" class="sheet report" aria-labelledby="reportTitle">
+  <div class="sheetHead"><h2 id="reportTitle">面试评估报告</h2><button type="button" class="plain" id="reportClose" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+  <div id="reportBody" class="reportBody" role="region" aria-live="polite"></div>
+  <p id="reportPath" class="reportPath" hidden></p>
+  <div class="sheetActions"><button type="button" id="reportAgain">再面一次</button><button type="button" id="reportDone" class="primary">完成</button></div>
+</dialog>
+</body>
+</html>
